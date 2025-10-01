@@ -1,0 +1,660 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model employees {
+  employee_id       String                     @id @db.VarChar(50)
+  full_name         String                     @db.VarChar(100)
+  nick_name         String                     @db.VarChar(20)
+  id_type           employees_id_type          @default(ID_CARD)
+  status            employees_status           @default(CONTRACT)
+  department_id     String                     @db.VarChar(50)
+  role_id           String                     @db.VarChar(50)
+  hire_date         DateTime                   @default(now()) @db.DateTime(0)
+  created_at        DateTime                   @default(now()) @db.DateTime(0)
+  updated_at        DateTime                   @default(now()) @db.DateTime(0)
+  register_status   employees_register_status? @default(PENDING)
+  id_number         String                     @db.VarChar(50)
+  telegram_chat_id  String?                    @db.VarChar(20)
+  attendances       attendances[]
+  departments       departments                @relation(fields: [department_id], references: [department_id], onDelete: NoAction, onUpdate: NoAction, map: "employees_ibfk_2")
+  roles             roles                      @relation(fields: [role_id], references: [role_id], onDelete: NoAction, onUpdate: NoAction, map: "employees_ibfk_3")
+  payroll_employees payroll_employees?
+  payroll_history   payroll_history[]
+  payroll_payments  payroll_payments[]
+  permission_logs   permission_logs[]
+  users             users[]
+
+  @@index([role_id], map: "role_id")
+  @@index([department_id], map: "department_id")
+}
+
+model users {
+  user_id             String                @id @db.VarChar(50)
+  email               String                @db.VarChar(50)
+  password            String                @db.TinyText
+  status              users_status          @default(ACTIVE)
+  type                users_type            @default(CLIENT)
+  corporate_id        String?               @db.VarChar(50)
+  created_at          DateTime              @default(now()) @db.DateTime(0)
+  updated_at          DateTime              @default(now()) @db.DateTime(0)
+  employee_id         String?               @db.VarChar(50)
+  leave_balances      leave_balances[]
+  leave_notifications leave_notifications[]
+  leave_requests      leave_requests[]
+  payroll_payments    payroll_payments[]
+  corporates          corporates?           @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "users_ibfk_1")
+  employees           employees?            @relation(fields: [employee_id], references: [employee_id], onDelete: NoAction, onUpdate: NoAction, map: "users_ibfk_2")
+
+  @@index([corporate_id], map: "corporate_id")
+  @@index([employee_id], map: "employee_id")
+}
+
+model attendances {
+  attendance_id                                 String          @id @db.VarChar(50)
+  employee_id                                   String          @db.VarChar(50)
+  check_in                                      DateTime?       @db.DateTime(0)
+  check_out                                     DateTime?       @db.DateTime(0)
+  created_at                                    DateTime        @default(now()) @db.DateTime(0)
+  corporate_id                                  String          @db.VarChar(50)
+  check_in_device                               String?         @db.VarChar(50)
+  check_out_device                              String?         @db.VarChar(50)
+  late_check_in                                 String?         @db.VarChar(15)
+  work_date                                     DateTime?       @db.Date
+  reff_id                                       String?         @db.VarChar(50)
+  check_in_lat                                  Decimal?        @db.Decimal(10, 8)
+  check_in_lon                                  Decimal?        @db.Decimal(11, 8)
+  employees                                     employees       @relation(fields: [employee_id], references: [employee_id], onDelete: NoAction, onUpdate: NoAction, map: "attendances_ibfk_1")
+  corporates                                    corporates      @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "attendances_ibfk_2")
+  devices_attendances_check_in_deviceTodevices  devices?        @relation("attendances_check_in_deviceTodevices", fields: [check_in_device], references: [device_id], onDelete: NoAction, onUpdate: NoAction, map: "attendances_ibfk_3")
+  devices_attendances_check_out_deviceTodevices devices?        @relation("attendances_check_out_deviceTodevices", fields: [check_out_device], references: [device_id], onDelete: NoAction, onUpdate: NoAction, map: "attendances_ibfk_4")
+  leave_requests                                leave_requests? @relation(fields: [reff_id], references: [leave_request_id], onDelete: NoAction, onUpdate: NoAction, map: "attendances_ibfk_5")
+
+  @@index([check_in_device], map: "check_in_device")
+  @@index([check_out_device], map: "check_out_device")
+  @@index([corporate_id], map: "corporate_id")
+  @@index([employee_id], map: "employee_id")
+  @@index([reff_id], map: "reff_id")
+}
+
+model corporates {
+  corporate_id                String                     @id @db.VarChar(50)
+  name                        String                     @db.VarChar(50)
+  code                        String                     @db.VarChar(30)
+  created_at                  DateTime                   @default(now()) @db.DateTime(0)
+  updated_at                  DateTime                   @default(now()) @db.DateTime(0)
+  check_in_limit              String?                    @db.VarChar(10)
+  max_permission_req_per_year Int?                       @default(12)
+  check_in_start              String?                    @db.VarChar(10)
+  check_out_limit             String?                    @db.VarChar(10)
+  check_out_start             String?                    @db.VarChar(10)
+  is_time_set                 corporates_is_time_set     @default(NO)
+  latitude                    Decimal?                   @db.Decimal(10, 8)
+  longitude                   Decimal?                   @db.Decimal(11, 8)
+  presence_method             corporates_presence_method @default(FINGERSPOT)
+  radius_tolerance            Int                        @default(0)
+  attendances                 attendances[]
+  departments                 departments[]
+  devices                     devices[]
+  leave_requests              leave_requests[]
+  leave_types                 leave_types[]
+  payroll_employees           payroll_employees[]
+  permission_logs             permission_logs[]
+  roles                       roles[]
+  users                       users[]
+  webhook_device_log          webhook_device_log[]
+  webhook_setting             webhook_setting[]
+}
+
+model departments {
+  department_id String      @id @db.VarChar(50)
+  name          String      @db.VarChar(50)
+  code          String      @db.VarChar(30)
+  created_at    DateTime    @default(now()) @db.DateTime(0)
+  created_by    String      @db.VarChar(50)
+  updated_at    DateTime    @default(now()) @db.DateTime(0)
+  updated_by    String      @db.VarChar(50)
+  corporate_id  String?     @db.VarChar(50)
+  corporates    corporates? @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "departments_ibfk_1")
+  employees     employees[]
+
+  @@index([corporate_id], map: "corporate_id")
+}
+
+model devices {
+  device_id                                         String               @id @db.VarChar(50)
+  sn                                                String               @db.VarChar(30)
+  brand                                             String?              @default("FINGERSPOT") @db.VarChar(20)
+  code                                              String               @db.VarChar(50)
+  type                                              String?              @db.VarChar(20)
+  corporate_id                                      String?              @db.VarChar(50)
+  status                                            devices_status       @default(ACTIVE)
+  created_at                                        DateTime             @default(now()) @db.DateTime(0)
+  updated_at                                        DateTime             @default(now()) @db.DateTime(0)
+  created_by                                        String               @db.VarChar(50)
+  updated_by                                        String               @db.VarChar(50)
+  auth_code                                         String?              @db.TinyText
+  attendances_attendances_check_in_deviceTodevices  attendances[]        @relation("attendances_check_in_deviceTodevices")
+  attendances_attendances_check_out_deviceTodevices attendances[]        @relation("attendances_check_out_deviceTodevices")
+  corporates                                        corporates?          @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "devices_ibfk_1")
+  webhook_device_log                                webhook_device_log[]
+
+  @@index([corporate_id], map: "corporate_id")
+}
+
+model roles {
+  role_id      String      @id @db.VarChar(50)
+  name         String      @db.VarChar(20)
+  corporate_id String?     @db.VarChar(50)
+  created_at   DateTime    @default(now()) @db.DateTime(0)
+  updated_at   DateTime    @default(now()) @db.DateTime(0)
+  employees    employees[]
+  corporates   corporates? @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "roles_ibfk_1")
+
+  @@index([corporate_id], map: "corporate_id")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model webhook_device_log {
+  webhook_log_id  String                             @id @db.VarChar(50)
+  type            webhook_device_log_type            @default(ATTLOG)
+  log_file        String?                            @db.TinyText
+  status          webhook_device_log_status          @default(PENDING)
+  created_at      DateTime                           @default(now()) @db.DateTime(0)
+  device_id       String                             @db.VarChar(50)
+  updated_at      DateTime?                          @default(now()) @db.DateTime(0)
+  log_file_status webhook_device_log_log_file_status @default(USED)
+  corporate_id    String                             @db.VarChar(50)
+  devices         devices                            @relation(fields: [device_id], references: [device_id], onDelete: NoAction, onUpdate: NoAction, map: "webhook_device_log_ibfk_1")
+  corporates      corporates                         @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "webhook_device_log_ibfk_2")
+
+  @@index([corporate_id], map: "corporate_id")
+  @@index([device_id], map: "device_id")
+}
+
+model webhook_setting {
+  webhook_id      String                 @id @db.VarChar(50)
+  destination_url String                 @db.TinyText
+  corporate_id    String                 @db.VarChar(50)
+  status          webhook_setting_status @default(ACTIVE)
+  type            webhook_setting_type   @default(ATTLOG)
+  created_at      DateTime               @default(now()) @db.DateTime(0)
+  created_by      String                 @db.VarChar(50)
+  updated_at      DateTime               @default(now()) @db.DateTime(0)
+  updated_by      String                 @db.VarChar(50)
+  corporates      corporates             @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "webhook_setting_ibfk_1")
+
+  @@index([corporate_id], map: "corporate_id")
+}
+
+model logs {
+  log_id     String       @id @db.VarChar(50)
+  params     String?      @db.Text
+  status     logs_status  @default(ERROR)
+  created_at DateTime     @default(now()) @db.DateTime(0)
+  created_by String?      @db.VarChar(50)
+  service    String?      @db.VarChar(100)
+  deleted    logs_deleted @default(NO)
+  message    String?      @db.Text
+}
+
+model permission_logs {
+  permission_log_id String     @id @db.VarChar(50)
+  employee_id       String     @db.VarChar(50)
+  corporate_id      String     @db.VarChar(50)
+  report_date       DateTime   @db.Date
+  late_qty          Int        @default(0)
+  permission_qty    Int        @default(0)
+  created_at        DateTime   @default(now()) @db.DateTime(0)
+  updated_at        DateTime   @default(now()) @db.DateTime(0)
+  employees         employees  @relation(fields: [employee_id], references: [employee_id], onDelete: NoAction, onUpdate: NoAction, map: "permission_logs_ibfk_1")
+  corporates        corporates @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "permission_logs_ibfk_2")
+
+  @@index([corporate_id], map: "corporate_id")
+  @@index([employee_id], map: "employee_id")
+}
+
+model leave_notifications {
+  leave_notification_id String                         @id @db.VarChar(50)
+  leave_request_id      String                         @db.VarChar(50)
+  recipient_id          String                         @db.VarChar(50)
+  status                leave_notifications_status     @default(PENDING)
+  created_at            DateTime                       @default(now()) @db.DateTime(0)
+  approved_at           DateTime?                      @db.DateTime(0)
+  disapproved_at        DateTime?                      @db.DateTime(0)
+  is_notify             leave_notifications_is_notify? @default(PENDING)
+  leave_requests        leave_requests                 @relation(fields: [leave_request_id], references: [leave_request_id], onDelete: NoAction, onUpdate: NoAction, map: "leave_notifications_ibfk_1")
+  users                 users                          @relation(fields: [recipient_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "leave_notifications_ibfk_2")
+
+  @@index([leave_request_id], map: "leave_request_id")
+  @@index([recipient_id], map: "recipient_id")
+}
+
+model leave_requests {
+  leave_request_id    String                @id @db.VarChar(50)
+  user_id             String                @db.VarChar(50)
+  corporate_id        String                @db.VarChar(50)
+  leave_type_id       String                @db.VarChar(50)
+  start_date          DateTime              @db.DateTime(0)
+  end_date            DateTime              @db.DateTime(0)
+  reason              String                @db.Text
+  status              leave_requests_status @default(PENDING)
+  document            String?               @db.VarChar(50)
+  created_at          DateTime              @default(now()) @db.DateTime(0)
+  created_by          String                @db.VarChar(50)
+  duration            String?               @db.VarChar(20)
+  attendances         attendances[]
+  leave_notifications leave_notifications[]
+  corporates          corporates            @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "leave_requests_ibfk_2")
+  leave_types         leave_types           @relation(fields: [leave_type_id], references: [leave_type_id], onDelete: NoAction, onUpdate: NoAction, map: "leave_requests_ibfk_3")
+  users               users                 @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "leave_requests_ibfk_4")
+
+  @@index([corporate_id], map: "corporate_id")
+  @@index([leave_type_id], map: "leave_type_id")
+  @@index([user_id], map: "user_id")
+}
+
+model leave_types {
+  leave_type_id            String                               @id @db.VarChar(50)
+  name                     String                               @db.VarChar(30)
+  corporate_id             String                               @db.VarChar(50)
+  require_approval         leave_types_require_approval         @default(YES)
+  duration_type            leave_types_duration_type            @default(DAY)
+  max_duration             Int                                  @default(1)
+  require_proof            leave_types_require_proof            @default(NO)
+  deduct_from_annual_leave leave_types_deduct_from_annual_leave @default(NO)
+  max_request_per_year     Int?
+  min_submission_days      Int                                  @default(0)
+  same_day_submission      leave_types_same_day_submission      @default(YES)
+  approval_level           leave_types_approval_level           @default(HR)
+  created_at               DateTime                             @default(now()) @db.DateTime(0)
+  status                   leave_types_status                   @default(ACTIVE)
+  deleted                  leave_types_deleted                  @default(NO)
+  created_by               String                               @db.VarChar(50)
+  updated_at               DateTime                             @default(now()) @db.DateTime(0)
+  updated_by               String                               @db.VarChar(50)
+  leave_deduction_status   leave_types_status_deduction         @default(NO)
+  leave_requests           leave_requests[]
+  leave_type_details       leave_type_details[]
+  corporates               corporates                           @relation(fields: [corporate_id], references: [corporate_id], onDelete: NoAction, onUpdate: NoAction, map: "leave_types_ibfk_1")
+
+  @@index([corporate_id], map: "corporate_id")
+}
+
+model leave_type_details {
+  leave_type_detail_id    String                @id @db.VarChar(50)
+  leave_type_id           String                @db.VarChar(50)
+  leave_deduction_type_id String                @db.VarChar(50)
+  created_at              DateTime              @default(now()) @db.DateTime(0)
+  updated_at              DateTime              @default(now()) @db.DateTime(0)
+  leave_types             leave_types           @relation(fields: [leave_type_id], references: [leave_type_id], onDelete: Cascade, map: "leave_type_details_ibfk_1")
+  leave_deduction_types   leave_deduction_types @relation(fields: [leave_deduction_type_id], references: [leave_deduction_type_id], onDelete: Cascade, map: "leave_type_details_ibfk_2")
+
+  @@index([leave_type_id], map: "leave_type_details_ibfk_1")
+  @@index([leave_deduction_type_id], map: "leave_type_details_ibfk_2")
+}
+
+model leave_balances {
+  leave_balance_id String   @id @db.VarChar(50)
+  balance_year     Int
+  balance          Int
+  used             Int      @default(0)
+  created_at       DateTime @default(now()) @db.DateTime(0)
+  updated_at       DateTime @default(now()) @db.DateTime(0)
+  user_id          String   @db.VarChar(50)
+  users            users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "leave_balances_ibfk_1")
+
+  @@index([user_id], map: "user_id")
+}
+
+model leave_deduction_types {
+  leave_deduction_type_id String               @id @db.VarChar(50)
+  name                    String               @db.VarChar(30)
+  reff_name               String               @db.VarChar(30)
+  created_at              DateTime             @default(now()) @db.DateTime(0)
+  updated_at              DateTime             @default(now()) @db.DateTime(0)
+  created_by              String               @db.VarChar(50)
+  updated_by              String               @db.VarChar(50)
+  leave_type_details      leave_type_details[]
+}
+
+model payroll_employees {
+  payroll_employee_id       String                @id @db.VarChar(50)
+  employee_id               String                @unique @db.VarChar(50)
+  basic_salary              Int                   @default(0)
+  salary_type               salary_types          @default(MONTHLY)
+  old_age_security_benefits Int                   @default(0)
+  meal_allowance_type       meal_allowance_types  @default(FLAT)
+  meal_allowance            Int                   @default(0)
+  transportation_allowance  Int                   @default(0)
+  fixed_allowance           Int                   @default(0)
+  position_allowance        Int                   @default(0)
+  attendance_incentive      Int                   @default(0)
+  overtime_pay              Int                   @default(0)
+  overtime_status           overtime_status_types @default(NO)
+  created_at                DateTime              @default(now()) @db.DateTime(0)
+  updated_at                DateTime              @default(now()) @db.DateTime(0)
+  created_by                String                @db.VarChar(50)
+  updated_by                String                @db.VarChar(50)
+  corporate_id              String                @db.VarChar(50)
+  payroll_bank              payroll_bank[]
+  corporates                corporates            @relation(fields: [corporate_id], references: [corporate_id], onDelete: Cascade, map: "payroll_employees_ibfk_1")
+  employees                 employees             @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade, map: "payroll_employees_ibfk_2")
+  payroll_history           payroll_history[]
+
+  @@index([corporate_id], map: "payroll_employees_ibfk_1")
+}
+
+model payroll_bank {
+  payroll_bank_id     String            @id @db.VarChar(50)
+  payroll_employee_id String            @db.VarChar(50)
+  account_number      String            @db.VarChar(50)
+  account_name        String            @db.VarChar(50)
+  created_at          DateTime          @default(now()) @db.DateTime(0)
+  created_by          String            @db.VarChar(50)
+  updated_at          DateTime          @default(now()) @db.DateTime(0)
+  updated_by          String            @db.VarChar(50)
+  bank_id             String            @db.VarChar(50)
+  payroll_employees   payroll_employees @relation(fields: [payroll_employee_id], references: [payroll_employee_id], onDelete: Cascade, map: "payroll_bank_ibfk_1")
+  banks               banks             @relation(fields: [bank_id], references: [bank_id], onDelete: Cascade, map: "payroll_bank_ibfk_2")
+
+  @@index([payroll_employee_id], map: "payroll_bank_ibfk_1")
+  @@index([bank_id], map: "payroll_bank_ibfk_2")
+}
+
+model payroll_history {
+  payroll_history_id       String                 @id @db.VarChar(50)
+  payroll_employee_id      String                 @db.VarChar(50)
+  employee_id              String                 @db.VarChar(50)
+  basic_salary             Int                    @default(0)
+  position_allowance       Int                    @default(0)
+  transportation_allowance Int                    @default(0)
+  fixed_allowance          Int                    @default(0)
+  meal_allowance           Int                    @default(0)
+  overtime_pay             Int                    @default(0)
+  attendance_incentive     Int                    @default(0)
+  monthly_bonus            Int                    @default(0)
+  reward_bonus             Int                    @default(0)
+  basic_salary_deduction   Int                    @default(0)
+  meal_deduction           Int                    @default(0)
+  transportation_deduction Int                    @default(0)
+  loan_deduction           Int                    @default(0)
+  cooperative_deduction    Int                    @default(0)
+  other_deduction          Int                    @default(0)
+  total_basic_salary       Int                    @default(0)
+  total_overtime_salary    Int                    @default(0)
+  total_bonus              Int                    @default(0)
+  total_deduction          Int                    @default(0)
+  grand_total              Int                    @default(0)
+  payroll_date             DateTime               @default(now()) @db.DateTime(0)
+  overall_status           overall_status_history @default(PENDING)
+  process_status           process_status_history @default(UNPAID)
+  total_paid               Int                    @default(0)
+  total_unpaid             Int                    @default(0)
+  workig_days              Int                    @default(0)
+  overtime_hours           Int                    @default(0)
+  print_slip               print_slip_status      @default(PENDING)
+  created_at               DateTime               @default(now()) @db.DateTime(0)
+  created_by               String                 @db.VarChar(50)
+  updated_at               DateTime               @default(now()) @db.DateTime(0)
+  updated_by               String                 @db.VarChar(50)
+  is_deleted               deleted_status         @default(NO)
+  corporate_id             String                 @db.VarChar(50)
+  salary_type              salary_types           @default(MONTHLY)
+  leave_total              Int                    @default(0)
+  total_working_days       Int                    @default(0)
+  leave_ilegal_days        Int                    @default(0)
+  leave_legal_days         Int                    @default(0)
+  total_salary             Int                    @default(0)
+  payroll_end_date         DateTime?              @db.DateTime(0)
+  payroll_start_date       DateTime?              @db.DateTime(0)
+  payroll_employees        payroll_employees      @relation(fields: [payroll_employee_id], references: [payroll_employee_id], onDelete: Cascade, map: "payroll_history_ibfk_2")
+  employees                employees              @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade, map: "payroll_history_ibfk_4")
+  payroll_payments         payroll_payments[]
+
+  @@index([payroll_employee_id], map: "payroll_history_ibfk_2")
+  @@index([employee_id], map: "payroll_history_ibfk_4")
+}
+
+model payroll_payments {
+  payroll_payment_id String          @id @db.VarChar(50)
+  payroll_history_id String          @db.VarChar(50)
+  user_id            String          @db.VarChar(50)
+  employee_id        String          @db.VarChar(50)
+  payment_date       DateTime        @default(now()) @db.DateTime(0)
+  amount             Int             @default(0)
+  payment_code       String          @db.VarChar(50)
+  payment_type       String          @db.VarChar(50)
+  created_at         DateTime        @default(now()) @db.DateTime(0)
+  created_by         String          @db.VarChar(50)
+  updated_at         DateTime        @default(now()) @db.DateTime(0)
+  updated_by         String          @db.VarChar(50)
+  is_deleted         deleted_status  @default(NO)
+  note               String?         @db.VarChar(255)
+  status             payment_status  @default(PENDING)
+  payroll_history    payroll_history @relation(fields: [payroll_history_id], references: [payroll_history_id], onDelete: Cascade, map: "payroll_payments_ibfk_2")
+  users              users           @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "payroll_payments_ibfk_3")
+  employees          employees       @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade, map: "payroll_payments_ibfk_4")
+
+  @@index([payroll_history_id], map: "payroll_payments_ibfk_2")
+  @@index([user_id], map: "payroll_payments_ibfk_3")
+  @@index([employee_id], map: "payroll_payments_ibfk_4")
+}
+
+model banks {
+  bank_id      String         @id @db.VarChar(50)
+  code         String         @db.VarChar(20)
+  name         String         @db.VarChar(50)
+  created_at   DateTime       @default(now()) @db.DateTime(0)
+  created_by   String         @db.VarChar(50)
+  updated_at   DateTime       @default(now()) @db.DateTime(0)
+  updated_by   String         @db.VarChar(50)
+  deleted      deleted_status @default(NO)
+  payroll_bank payroll_bank[]
+}
+
+enum users_status {
+  ACTIVE
+  INACTIVE
+}
+
+enum users_type {
+  CLIENT
+  PLATFORM
+}
+
+enum employees_status {
+  PROBATION
+  INTERNSHIP
+  CONTRACT
+  PERMANENT
+  RESIGN
+  FIRED
+}
+
+enum webhook_device_log_type {
+  ATTLOG
+  GET_USERINFO
+  SET_USERINFO
+  DELETE_USERINFO
+  GET_USERID_LIST
+  SET_TIME
+  REGISTER_ONLINE
+}
+
+enum webhook_device_log_status {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum webhook_setting_status {
+  ACTIVE
+  INACTIVE
+}
+
+enum devices_status {
+  ACTIVE
+  INACTIVE
+}
+
+enum webhook_device_log_log_file_status {
+  USED
+  DELETED
+}
+
+enum logs_status {
+  SUCCESS
+  ERROR
+}
+
+enum employees_id_type {
+  ID_CARD
+  DRIVE_LICENSE
+}
+
+enum logs_deleted {
+  NO
+  YES
+}
+
+enum webhook_setting_type {
+  ATTLOG
+  REGISTER_ONLINE
+}
+
+enum employees_register_status {
+  PENDING
+  PROGRESS
+  SUCCESS
+  FAILED
+}
+
+enum leave_notifications_status {
+  PENDING
+  APPROVED
+  DISAPPROVED
+}
+
+enum leave_types_require_approval {
+  YES
+  NO
+}
+
+enum leave_types_duration_type {
+  HOUR
+  DAY
+}
+
+enum leave_types_deduct_from_annual_leave {
+  YES
+  NO
+}
+
+enum leave_types_same_day_submission {
+  YES
+  NO
+}
+
+enum leave_types_approval_level {
+  HR
+  TEAM
+  BOTH
+}
+
+enum leave_types_status {
+  ACTIVE
+  INACTIVE
+}
+
+enum leave_types_deleted {
+  YES
+  NO
+}
+
+enum leave_types_require_proof {
+  YES
+  NO
+}
+
+enum leave_requests_status {
+  PENDING
+  PROGRESS
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum corporates_is_time_set {
+  YES
+  NO
+}
+
+enum leave_notifications_is_notify {
+  PENDING
+  DONE
+  FAIL
+}
+
+enum corporates_presence_method {
+  FINGERSPOT
+  TELEGRAM
+  BOTH
+}
+
+enum leave_types_status_deduction {
+  YES
+  NO
+}
+
+enum salary_types {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum meal_allowance_types {
+  FLAT
+  NO_FLAT
+}
+
+enum overtime_status_types {
+  YES
+  NO
+}
+
+enum overall_status_history {
+  PENDING
+  PROCESS
+  CANCELLED
+  DONE
+}
+
+enum process_status_history {
+  UNPAID
+  PAID
+  PARTIAL
+}
+
+enum print_slip_status {
+  created_at
+  PENDING
+  DONE
+}
+
+enum deleted_status {
+  NO
+  YES
+}
+
+enum payment_status {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}

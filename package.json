@@ -1,0 +1,57 @@
+{
+  "name": "hris",
+  "version": "1.0.0",
+  "description": "human resource information system",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "jest",
+    "start": "node src/main.js",
+    "worker": "node src/queue/start-worker.js",
+    "monitor": "node src/queue/monitor-queue.js",
+    "dev": "nodemon src/main.js",
+    "worker:dev": "nodemon src/queue/start-worker.js",
+    "services": "./start-services.sh",
+    "status": "node src/queue/monitor-queue.js && echo 'Main app status:' && ps aux | grep 'node src/main.js' | grep -v grep || echo 'Main app not running' && echo 'Worker status:' && ps aux | grep 'node src/queue/start-worker.js' | grep -v grep || echo 'Worker not running'"
+  },
+  "jest": {
+    "transform": {
+      "^.+\\.[t|j]sx?$": "babel-jest"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/caktambok/hris.git"
+  },
+  "author": "Zulfany Arief",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/caktambok/hris/issues"
+  },
+  "homepage": "https://github.com/caktambok/hris#readme",
+  "dependencies": {
+    "@prisma/client": "^6.3.1",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "axios": "^1.7.9",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.56.0",
+    "cors": "^2.8.5",
+    "date-fns": "^4.1.0",
+    "express": "^4.21.2",
+    "ioredis": "^5.3.2",
+    "jsonwebtoken": "^9.0.2",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "uuid": "^11.0.5",
+    "winston": "^3.17.0",
+    "yamljs": "^0.3.0"
+  },
+  "devDependencies": {
+    "@babel/preset-env": "^7.26.7",
+    "@types/bcrypt": "^5.0.2",
+    "@types/express": "^5.0.0",
+    "@types/uuid": "^10.0.0",
+    "prisma": "^6.3.1"
+  }
+}
